@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dot gain on different papers</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lato@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/lato@5/700.css">
+<style>
+body{margin:0;padding:3px;background:#fff}
+.prof{background:#fff}.prof[aria-pressed=true]{background:#e3e5e0;box-shadow:inset 0 -3px 0 #000054}
+button:focus-visible,input:focus-visible{outline:2px solid #2220e2;outline-offset:2px}
+.rng{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;display:block;position:relative}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:30px;border:1px solid #000054;border-radius:0;background:#e61e2a;box-shadow:0 0 0 2px #fff}
+.rng::-moz-range-thumb{width:12px;height:28px;border:1px solid #000054;border-radius:0;background:#e61e2a;box-shadow:0 0 0 2px #fff}
+</style>
+</head>
+<body>
+<div style="width: 100%; max-width: 640px; margin: 0 auto; box-sizing: border-box; background: #ffffff; color: #000054; font-family: Lato, 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.4">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px">
+<div style="min-width: 0"><canvas id="cf" width="464" height="348" role="img" aria-label="Plate, enlarged dots" style="display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid #000054"></canvas><div style="display: flex; justify-content: space-between; margin-top: 4px"><span>Plate</span><b style="font-variant-numeric: tabular-nums"><span id="vf"></span></b></div></div>
+<div style="min-width: 0"><canvas id="c0" width="464" height="348" role="img" aria-label="Coated, enlarged dots" style="display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid #000054"></canvas><div style="display: flex; justify-content: space-between; margin-top: 4px"><span>Coated</span><b style="font-variant-numeric: tabular-nums"><span id="v0"></span></b></div></div>
+<div style="min-width: 0"><canvas id="c1" width="464" height="348" role="img" aria-label="Uncoated, enlarged dots" style="display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid #000054"></canvas><div style="display: flex; justify-content: space-between; margin-top: 4px"><span>Uncoated</span><b style="font-variant-numeric: tabular-nums"><span id="v1"></span></b></div></div>
+<div style="min-width: 0"><canvas id="c2" width="464" height="348" role="img" aria-label="Newsprint, enlarged dots" style="display: block; width: 100%; height: auto; box-sizing: border-box; border: 1px solid #000054"></canvas><div style="display: flex; justify-content: space-between; margin-top: 4px"><span>Newsprint</span><b style="font-variant-numeric: tabular-nums"><span id="v2"></span></b></div></div>
+</div>
+<div style="position: relative; height: 44px; margin-top: 6px">
+<canvas id="ramp" width="295" height="14" aria-hidden="true" style="position: absolute; left: 0; top: 14px; width: 100%; height: 16px; box-sizing: border-box; border: 1px solid #000054; image-rendering: pixelated"></canvas>
+<input class="rng" type="range" aria-label="Tint" min="0" max="100" step="1" value="40" id="tint">
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+(function(){
+// Printed cyan tone for plate tints 0 to 100%. Colorimetric tone values worked out from the measured
+// characterisation data: FOGRA39 (coated), FOGRA47 (uncoated), IFRA26 (newsprint, the ISOnewspaper26v4 data).
+const TONE=[[0.0,1.5,3.0,4.5,6.0,7.6,9.1,10.5,12.0,13.4,14.9,16.3,17.7,19.1,20.5,21.9,23.3,24.6,26.0,27.4,28.7,30.0,31.3,32.6,33.9,35.2,36.5,37.7,39.0,40.3,41.5,42.8,44.1,45.3,46.6,47.9,49.1,50.3,51.6,52.8,54.0,55.1,56.3,57.4,58.5,59.6,60.7,61.8,62.9,63.9,65.0,66.0,67.1,68.1,69.1,70.1,71.1,72.1,73.1,74.1,75.0,76.0,76.9,77.8,78.7,79.6,80.4,81.3,82.1,83.0,83.8,84.6,85.3,86.1,86.8,87.5,88.2,88.9,89.6,90.3,91.0,91.6,92.2,92.8,93.4,93.9,94.4,94.9,95.4,95.9,96.3,96.8,97.2,97.6,98.0,98.4,98.7,99.1,99.4,99.7,100.0],[0.0,1.9,3.8,5.6,7.4,9.1,10.9,12.6,14.3,15.9,17.5,19.1,20.7,22.3,23.8,25.4,26.9,28.4,29.8,31.3,32.8,34.2,35.7,37.1,38.5,39.9,41.3,42.6,44.0,45.3,46.6,47.8,49.1,50.3,51.5,52.7,53.9,55.1,56.3,57.4,58.5,59.6,60.7,61.8,62.9,63.9,64.9,65.9,66.9,67.9,68.9,69.9,70.8,71.7,72.6,73.5,74.4,75.3,76.1,77.0,77.8,78.6,79.4,80.1,80.9,81.6,82.4,83.1,83.8,84.5,85.2,85.8,86.5,87.1,87.8,88.4,89.0,89.6,90.2,90.7,91.3,91.8,92.3,92.8,93.3,93.8,94.3,94.8,95.2,95.7,96.1,96.5,96.9,97.4,97.8,98.2,98.5,98.9,99.3,99.7,100.0],[0.0,2.2,4.4,6.6,8.7,10.8,13.0,15.1,17.1,19.1,21.0,22.9,24.8,26.7,28.6,30.4,32.2,34.0,35.7,37.4,39.1,40.7,42.3,43.8,45.3,46.8,48.3,49.8,51.2,52.6,54.0,55.3,56.6,57.9,59.2,60.4,61.6,62.8,63.9,65.1,66.1,67.2,68.2,69.2,70.1,71.0,71.9,72.8,73.7,74.6,75.4,76.3,77.1,77.9,78.7,79.5,80.3,81.0,81.7,82.5,83.1,83.8,84.5,85.1,85.7,86.3,86.9,87.5,88.1,88.6,89.2,89.7,90.2,90.6,91.1,91.6,92.0,92.5,92.9,93.3,93.7,94.1,94.5,94.8,95.2,95.5,95.8,96.2,96.5,96.8,97.2,97.5,97.8,98.0,98.3,98.6,98.9,99.2,99.4,99.7,100.0]];
+function gain(i,t){return TONE[i][t]-t;}
+const W=464,H=348,Q=W*H,CELL=84;
+// One transparent cyan, multiplied over each paper.
+const INK=[0,158,227];
+// paper colour, how far fibres pull the dot edge, edge softness, light scatter (px), ink mottle, paper texture
+const STOCK=[
+{paper:[250,250,252],pull:0.05,soft:0.16,scat:7,mott:0.05,tex:0.006},
+{paper:[248,248,248],pull:0.16,soft:0.22,scat:10,mott:0.02,tex:0.028},
+{paper:[224,220,208],pull:0.22,soft:0.27,scat:13,mott:0.035,tex:0.062}];
+// ink area on the sheet for file tints 0, 2, 4 ... 100, so that ink area plus light scatter gives the tone above
+// (in deep shadows the area is held above the plate tint, so a gap never grows)
+const AREA=[[0,2.5,4.9,7.4,9.8,12.2,14.6,16.9,19.3,21.6,23.9,26.2,28.6,31,33.2,35.5,37.8,40.1,42.3,44.4,46.6,48.8,51.1,53.5,56.1,58.5,60.8,63,65.3,67.5,69.6,71.7,73.7,75.6,77.5,79.4,81.1,82.8,84.4,86,87.6,89,90.4,91.6,92.8,93.9,95,96.1,97.2,98.6,100],[0,2.8,5.5,8.2,10.8,13.4,15.9,18.4,20.9,23.3,25.8,28.2,30.6,33,35.3,37.6,39.8,42,44.1,46.4,48.5,50.7,53,55.3,57.5,59.9,62.1,64.2,66.4,68.3,70.3,72.1,73.9,75.6,77.3,78.9,80.5,82,83.4,84.9,86.2,87.5,88.8,90,91.2,92.7,94.2,95.7,97.1,98.6,100],[0,3.1,6.1,9.2,12.1,14.9,17.8,20.6,23.5,26.3,29.2,31.8,34.3,36.9,39.3,41.8,44.3,46.7,49.1,51.5,53.9,56.2,58.4,60.6,62.7,64.8,66.9,68.9,70.8,72.5,74.2,75.9,77.4,78.9,80.4,81.8,83.1,84.2,85.4,86.6,87.7,88.8,89.8,90.7,91.8,93.2,94.6,95.9,97.3,98.6,100]];
+const lin=c=>Math.pow(c/255,2.2),OUT=new Uint8ClampedArray(4097);for(let i=0;i<4097;i++)OUT[i]=255*Math.pow(i/4096,1/2.2);
+let M=null;
+function blur(a,r){const b=new Float32Array(Q),n=2*r+1;for(let k=0;k<2;k++){
+for(let y=0;y<H;y++){let s=0;const o=y*W;for(let x=-r;x<=r;x++)s+=a[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){b[o+x]=s/n;s+=a[o+Math.min(W-1,x+r+1)]-a[o+Math.max(0,x-r)];}}
+for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=b[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){a[y*W+x]=s/n;s+=b[Math.min(H-1,y+r+1)*W+x]-b[Math.max(0,y-r)*W+x];}}}
+return a;}
+function norm(a){let m=0,s=0;for(let i=0;i<Q;i++)m+=a[i];m/=Q;for(let i=0;i<Q;i++)s+=(a[i]-m)*(a[i]-m);s=Math.sqrt(s/Q)||1;for(let i=0;i<Q;i++)a[i]=Math.max(-2.6,Math.min(2.6,(a[i]-m)/s));return a;}
+function model(){
+if(M)return M;
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const v=new Float32Array(Q),f=2*Math.PI/CELL,a=15*Math.PI/180;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++)v[y*W+x]=Math.cos((x*Math.cos(a)+y*Math.sin(a))*f+1.2)+Math.cos((y*Math.cos(a)-x*Math.sin(a))*f+0.7);
+// a mat of long, overlapping fibres
+const fibres=(count,lo,hi)=>{const e=document.createElement('canvas');e.width=W;e.height=H;const c=e.getContext('2d',{willReadFrequently:true});c.fillStyle='#808080';c.fillRect(0,0,W,H);c.lineCap='round';
+for(let k=0;k<count;k++){const x=rnd()*(W+200)-100,y=rnd()*(H+200)-100,t=rnd()*6.283,l=60+rnd()*260,b=(rnd()-0.5)*110,dx=Math.cos(t),dy=Math.sin(t),w=lo+rnd()*(hi-lo),g=rnd()<0.5?0:255;
+const p=()=>{c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+dx*l/2-dy*b,y+dy*l/2+dx*b,x+dx*l,y+dy*l);c.stroke();};
+c.lineWidth=w;c.strokeStyle='rgba('+g+','+g+','+g+',0.16)';p();c.lineWidth=w*0.45;c.strokeStyle='rgba('+(255-g)+','+(255-g)+','+(255-g)+',0.10)';p();}
+const d=c.getImageData(0,0,W,H).data,o=new Float32Array(Q);for(let i=0;i<Q;i++)o[i]=d[i*4];return o;};
+const grain=r=>{const o=new Float32Array(Q);for(let i=0;i<Q;i++)o[i]=rnd()-0.5;return norm(blur(o,r));};
+const g1=grain(1),g3=grain(3),g9=grain(9);
+const mats=[norm(blur(fibres(60,3,8),2)),norm(blur(fibres(520,4,12),1)),norm(blur(fibres(620,5,16),1))];
+const mix=(p,q,r,s,t)=>{const o=new Float32Array(Q);for(let i=0;i<Q;i++)o[i]=p*mats[t][i]+q*g1[i]+r*g3[i]+s*g9[i];return norm(o);};
+const fib=[mix(0.2,0.2,0.7,0.4,0),mix(1,0.15,0.4,0.3,1),mix(1,0.2,0.5,0.35,2)];
+M=STOCK.map((s,k)=>{const q=new Float32Array(Q);for(let i=0;i<Q;i++)q[i]=v[i]+s.pull*fib[k][i];
+const paper=s.paper.map(lin),dens=INK.map(c=>-Math.log(Math.max(0.004,lin(c)))/2);
+return {q:q,sort:Float32Array.from(q).sort().reverse(),fib:fib[k],g1:g1,g9:g9,paper:paper,dens:dens,s:s};});
+M.file={v:v,sort:Float32Array.from(v).sort().reverse()};
+return M;}
+const cutAt=(s,p)=>p<=0?9:p>=100?-9:s[Math.min(Q-1,Math.floor(p/100*Q))];
+function area(i,t){const k=Math.min(49,Math.floor(t/2)),r=t/2-k;return AREA[i][k]*(1-r)+AREA[i][k+1]*r;}
+// Light goes in through the ink, spreads inside the paper, and comes back out through the ink.
+function sheet(i,cover,d){
+const m=model()[i],s=m.s,c=cutAt(m.sort,cover),a=new Float32Array(Q);let sum=0;
+for(let n=0;n<Q;n++){let e=(m.q[n]-c)/s.soft+0.5;e=e<=0?0:e>=1?1:e*e*(3-2*e);a[n]=e*Math.max(0.25,1-s.mott*(0.45*m.fib[n]+0.3*m.g9[n]+0.2*m.g1[n]));}
+const b=blur(a.slice(),s.scat);
+for(let n=0;n<Q;n++){const w=Math.max(0.3,1+s.tex*(m.fib[n]+0.35*m.g1[n]));
+for(let j=0;j<3;j++){const D=m.dens[j],r=m.paper[j]*w*Math.exp(-D*a[n])*(1-(1-Math.exp(-D))*Math.min(1.15,b[n]));
+if(j===0)sum+=r;if(d)d[n*4+j]=OUT[Math.max(0,Math.min(4096,r*4096|0))];}
+if(d)d[n*4+3]=255;}
+return sum/Q;}
+function print(el,i,t){const c=el.getContext('2d'),im=c.createImageData(W,H);sheet(i,area(i,t),im.data);c.putImageData(im,0,0);}
+function file(el,t){const c=el.getContext('2d'),im=c.createImageData(W,H),d=im.data,m=model().file,k=cutAt(m.sort,t);
+for(let n=0;n<Q;n++){const e=Math.max(0,Math.min(1,(m.v[n]-k)/0.1+0.5));d[n*4]=255*(1-e);d[n*4+1]=255-97*e;d[n*4+2]=255-28*e;d[n*4+3]=255;}c.putImageData(im,0,0);}
+function ramp(el){const r=el.getContext('2d'),m=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];r.fillStyle='#fff';r.fillRect(0,0,295,14);r.fillStyle='#000054';
+for(let y=0;y<14;y++)for(let x=0;x<295;x++)if(x/294>(m[(y%4)*4+x%4]+.5)/16)r.fillRect(x,y,1,1);}
+ramp($('ramp'));const r=$('tint');let wait=0;
+function draw(){wait=0;const t=+r.value;file($('cf'),t);$('vf').textContent=t+'%';
+for(let i=0;i<3;i++){print($('c'+i),i,t);$('v'+i).textContent=Math.round(t+gain(i,t))+'%';}}
+r.addEventListener('input',()=>{if(!wait)wait=requestAnimationFrame(draw);});draw();
+})();
+</script>
+</body>
+</html>
